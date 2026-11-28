@@ -1,0 +1,8 @@
+:root {
+  color-scheme: dark;
+  --ds-brand-surface: #07080b;
+  --ds-text-primary: #f8fafc;
+  --ds-text-secondary: #94a3b8;
+  --ds-text-tertiary: #64748b;
+  --ds-line: rgba(255, 255, 255, 0.09);
+}

@@ -1,0 +1,130 @@
+name: aeuviXbot Runner
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: 'BotJob ID'
+        required: false
+        default: ''
+      job_type:
+        description: 'Job type'
+        required: false
+        default: 'ingest_news'
+      target_repo:
+        description: 'Target repository'
+        required: false
+        default: 'deployd'
+      prompt:
+        description: 'Task prompt or payload'
+        required: false
+        default: ''
+  schedule:
+    - cron: '0 11 * * *'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  execute:
+    runs-on: ubuntu-latest
+    env:
+      JOB_ID: ${{ github.event.inputs.job_id || '' }}
+      JOB_TYPE: ${{ github.event.inputs.job_type || 'ingest_news' }}
+      TARGET_REPO: ${{ github.event.inputs.target_repo || 'deployd' }}
+      RAW_PROMPT: ${{ github.event.inputs.prompt || '' }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      GITHUB_WEBHOOK_SECRET: ${{ secrets.GITHUB_WEBHOOK_SECRET }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies and OpenCode CLI
+        run: |
+          npm ci || npm install
+          npm install -g opencode-ai || true
+
+      - name: Execute task
+        id: run_task
+        run: |
+          set -uo pipefail
+          DEFAULT_PROMPT="Find the top 4-5 developer, infrastructure, AI model, and security stories from the last 24 hours with verified primary URLs. Generate SQL to insert them into Deployd's D1 Item table for the next open 7:00 AM ET slot, apply to D1 database 'deployd-production' via npx wrangler d1 execute, and verify the live homepage."
+          if [ -n "${RAW_PROMPT}" ]; then
+            PROMPT="${RAW_PROMPT}"
+          else
+            PROMPT="${DEFAULT_PROMPT}"
+          fi
+          echo "prompt_length=${#PROMPT}" >> "${GITHUB_OUTPUT}"
+          if command -v opencode >/dev/null 2>&1 && { [ -n "${GEMINI_API_KEY:-}" ] || [ -n "${GROQ_API_KEY:-}" ] || [ -n "${OPENCODE_API_KEY:-}" ]; }; then
+            set +e
+            opencode run "${PROMPT}" 2>&1 | tee opencode-run.log
+            EXIT_CODE=${PIPESTATUS[0]}
+            set -e
+            SUMMARY="$(tail -n 5 opencode-run.log | tr '\n' ' ')"
+            echo "exit_code=${EXIT_CODE}" >> "${GITHUB_OUTPUT}"
+            echo "summary=${SUMMARY}" >> "${GITHUB_OUTPUT}"
+            exit "${EXIT_CODE}"
+          fi
+          echo "Dry-run: no LLM secret configured yet"
+          echo "exit_code=0" >> "${GITHUB_OUTPUT}"
+          echo "summary=Dry-run: no LLM secret configured yet" >> "${GITHUB_OUTPUT}"
+
+      - name: Build check
+        if: always()
+        run: |
+          if [ -f package.json ] && [ -n "$(git status --porcelain)" ]; then
+            npm run check && npm run build
+          else
+            echo "No source changes to verify"
+          fi
+
+      - name: Open PR if repository files changed
+        id: create_pr
+        if: always()
+        run: |
+          set -euo pipefail
+          git config user.name "aeuviXbot[bot]"
+          git config user.email "bot@aeuvix.xyz"
+          if [ -n "$(git status --porcelain)" ]; then
+            BRANCH="aeuvixbot/job-${JOB_ID:-$GITHUB_RUN_ID}"
+            git checkout -b "${BRANCH}"
+            git add -A
+            git commit -m "ci(aeuvixbot): apply ${JOB_TYPE} from ${TARGET_REPO}"
+            git push -u origin "${BRANCH}"
+            PR_URL="$(gh pr create --fill --base main --head "${BRANCH}")"
+            echo "pr_url=${PR_URL}" >> "${GITHUB_OUTPUT}"
+          else
+            echo "No repository files changed"
+          fi
+
+      - name: Callback to bot.aeuvix.xyz
+        if: always()
+        env:
+          PR_URL: ${{ steps.create_pr.outputs.pr_url }}
+          RUN_TASK_OUTCOME: ${{ steps.run_task.outcome }}
+        run: |
+          set -uo pipefail
+          if [ -z "${JOB_ID}" ]; then
+            echo "No JOB_ID; callback skipped"
+            exit 0
+          fi
+          if [ "${RUN_TASK_OUTCOME}" = "success" ]; then
+            STATUS="succeeded"
+          else
+            STATUS="failed"
+          fi
+          RESULT_URL="${PR_URL:-${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}}"
+          PAYLOAD="$(printf '{"job_id":%s,"status":"%s","result_url":"%s","result_summary":"Runner completed %s (%s)"}' "${JOB_ID}" "${STATUS}" "${RESULT_URL}" "${JOB_TYPE}" "${STATUS}")"
+          curl -sS -X POST "https://bot.aeuvix.xyz/api/webhooks/github" \
+            -H "Content-Type: application/json" \
+            -H "X-Aeuvix-Webhook-Secret: ${GITHUB_WEBHOOK_SECRET}" \
+            --data "${PAYLOAD}"

@@ -1,0 +1,40 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "aeuvixbot",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  // Newest date supported by the workerd binary bundled in wrangler 4.158.0.
+  "compatibility_date": "2026-11-08",
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./dist/client",
+    // Send unmatched paths to the Worker so the auth + security middleware
+    // applies instead of the asset layer serving a static 404.
+    "not_found_handling": "none"
+  },
+  "routes": [
+    {
+      "pattern": "bot.aeuvix.xyz",
+      "custom_domain": true
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      // The cockpit reads and writes Deployd's production database directly.
+      "database_name": "deployd-production",
+      "database_id": "2b96aa6c-1361-4047-9cc0-0fbfa1823460"
+    }
+  ],
+  "send_email": [
+    {
+      "name": "EMAIL"
+    }
+  ],
+  "vars": {
+    "ENVIRONMENT": "production",
+    "PUBLIC_SITE_URL": "https://bot.aeuvix.xyz"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

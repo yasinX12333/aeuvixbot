@@ -22,6 +22,7 @@ dist/
 *.db
 *.log
 npm-debug.log*
+.tmp-*
 
 # OS & Editor clutter
 .DS_Store

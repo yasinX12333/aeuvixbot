@@ -1,0 +1,78 @@
+---
+import '@fontsource-variable/plus-jakarta-sans';
+import '@fontsource-variable/jetbrains-mono';
+import jakartaLatinUrl from '@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url';
+import jetbrainsLatinUrl from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'aeuviXbot — Command Cockpit',
+  description = 'Unified command cockpit for Deployd: 7:00 AM ET runway, approval queue, Reader Pulse media kit, and OpenCode task launcher.',
+} = Astro.props;
+
+const siteOrigin = Astro.site?.origin ?? Astro.url.origin;
+const canonical = new URL(Astro.url.pathname, siteOrigin).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="canonical" href={canonical} />
+    <link rel="preload" href={jakartaLatinUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={jetbrainsLatinUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#07080B" />
+    <meta name="color-scheme" content="dark" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={`${siteOrigin}/brand/bot-mark.svg`} />
+    <meta name="twitter:card" content="summary" />
+  </head>
+  <body>
+    <div class="ax-ambient-canvas" aria-hidden="true"></div>
+    <a class="skip-link" href="#main">Skip to cockpit</a>
+
+    <div class="bot-shell">
+      <header class="bot-topbar">
+        <nav class="ax-glass-pill ax-nav" aria-label="Control plane">
+          <a class="brand" href="/" aria-label="aeuviXbot home">
+            <img src="/brand/bot-mark.svg" alt="" width="30" height="30" />
+            <span>aeuviXbot</span>
+          </a>
+          <span class="ax-badge ax-badge--violet">
+            <span class="ax-dot" aria-hidden="true"></span>
+            Control plane
+          </span>
+          <div class="ax-nav__meta">
+            <span class="ax-badge ax-badge--cyan">deployd</span>
+            <span class="bot-clock" id="nav-clock">America/New_York</span>
+          </div>
+        </nav>
+      </header>
+
+      <main id="main">
+        <slot />
+      </main>
+
+      <footer class="bot-footer">
+        <span class="bot-footer__brand">
+          <img src="/brand/bot-mark.svg" alt="" width="20" height="20" />
+          aeuviXbot · an Aeuvix control plane
+        </span>
+        <span>Phase 10A · D1 deployd-production · no-store</span>
+      </footer>
+    </div>
+  </body>
+</html>

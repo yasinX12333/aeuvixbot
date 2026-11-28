@@ -1,0 +1,10 @@
+# Local control-plane token. Send as `x-bot-token` or bootstrap with
+# `http://localhost:4321/?token=<value>` to receive the session cookie.
+BOT_ADMIN_TOKEN="dev-only-change-me"
+
+# Optional Cloudflare Access gate (production only). When CF_ACCESS_AUD is set
+# and ENVIRONMENT=production, Cf-Access-Jwt-Assertion is required and verified.
+# CF_ACCESS_AUD=""
+# CF_ACCESS_TEAM_DOMAIN="https://your-team.cloudflareaccess.com"
+
+ENVIRONMENT="development"

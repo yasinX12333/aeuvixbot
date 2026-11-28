@@ -1,0 +1,724 @@
+/**
+ * aeuviXbot — Aeuvix Liquid Glass material.
+ *
+ * Obsidian dark surfaces (#07080B canvas, #0D1017 cards) with translucent
+ * glass chrome, violet accent, monospace kickers, and semantic runway badges.
+ * The class names match Deployd's `aeuvix-glass.css` so the material stays
+ * portable across Aeuvix surfaces.
+ */
+
+:root {
+  --ax-canvas: #07080b;
+  --ax-surface: #0d1017;
+  --ax-surface-raised: #11151f;
+  --ax-accent: #7c3aed;
+  --ax-accent-soft: #a78bfa;
+  --ax-accent-text: #c4b5fd;
+  --ax-accent-glow: rgba(124, 58, 237, 0.34);
+  --ax-specular-top: rgba(255, 255, 255, 0.3);
+  --ax-specular-edge: rgba(255, 255, 255, 0.13);
+  --ax-glass-chrome-bg: linear-gradient(160deg, rgba(22, 27, 62, 0.78) 0%, rgba(9, 11, 20, 0.72) 100%);
+  --ax-glass-panel-bg: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.075) 0%,
+    rgba(255, 255, 255, 0.018) 55%,
+    rgba(124, 58, 237, 0.075) 100%
+  );
+  --ax-obsidian-bg: rgba(13, 16, 23, 0.92);
+
+  --ax-green: #34d399;
+  --ax-green-text: #6ee7b7;
+  --ax-amber: #fbbf24;
+  --ax-amber-text: #fcd34d;
+  --ax-red: #fb7185;
+  --ax-red-text: #fda4af;
+  --ax-cyan: #67e8f9;
+
+  --ax-radius-panel: 24px;
+  --ax-radius-card: 18px;
+  --ax-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------------- Ambient Light Canvas ---------------- */
+
+.ax-ambient-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  pointer-events: none;
+  background-color: var(--ax-canvas);
+  background-image:
+    radial-gradient(58rem 42rem at 50% -8%, rgba(124, 58, 237, 0.22), transparent 62%),
+    radial-gradient(42rem 32rem at 92% 4%, rgba(56, 189, 248, 0.09), transparent 60%),
+    radial-gradient(46rem 38rem at 4% 96%, rgba(76, 29, 149, 0.16), transparent 64%);
+}
+
+.ax-ambient-canvas::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 72% 58% at 50% 0%, black 30%, transparent 100%);
+  mask-image: radial-gradient(ellipse 72% 58% at 50% 0%, black 30%, transparent 100%);
+}
+
+/* ---------------- Floating chrome ---------------- */
+
+.ax-glass-pill {
+  position: relative;
+  border-radius: 9999px;
+  background: var(--ax-glass-chrome-bg);
+  backdrop-filter: blur(24px) saturate(185%) brightness(1.06);
+  -webkit-backdrop-filter: blur(24px) saturate(185%) brightness(1.06);
+  border: 1px solid var(--ax-specular-edge);
+  box-shadow:
+    inset 0 1px 0 0 var(--ax-specular-top),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.05),
+    0 14px 34px -10px rgba(0, 0, 0, 0.6);
+}
+
+/* ---------------- Featured panels ---------------- */
+
+.ax-glass-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--ax-radius-panel);
+  background: var(--ax-glass-panel-bg);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
+    0 22px 52px -18px rgba(0, 0, 0, 0.68);
+}
+
+.ax-glass-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    420px circle at var(--ax-mx, 50%) var(--ax-my, 0%),
+    rgba(255, 255, 255, 0.09),
+    transparent 62%
+  );
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+
+.ax-glass-panel:hover::before {
+  opacity: 1;
+}
+
+.ax-glass-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------------- Crisp surfaces ---------------- */
+
+.ax-obsidian-card {
+  position: relative;
+  border-radius: var(--ax-radius-card);
+  background: var(--ax-obsidian-bg);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+  transition:
+    transform 220ms var(--ax-ease),
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.ax-obsidian-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(139, 92, 246, 0.42);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+    0 18px 40px -22px rgba(124, 58, 237, 0.55);
+}
+
+/* ---------------- Tactile buttons ---------------- */
+
+.ax-glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 9999px;
+  padding: 0.5rem 0.95rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #f8fafc;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--ax-specular-edge);
+  box-shadow:
+    inset 0 1px 0 0 var(--ax-specular-top),
+    0 6px 18px -8px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    transform 160ms var(--ax-ease),
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.ax-glass-btn:hover {
+  border-color: rgba(139, 92, 246, 0.55);
+  box-shadow:
+    inset 0 1px 0 0 var(--ax-specular-top),
+    0 8px 22px -8px rgba(124, 58, 237, 0.55);
+}
+
+.ax-glass-btn:active {
+  transform: scale(0.98);
+}
+
+.ax-glass-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.ax-glass-btn--primary {
+  color: #fff;
+  background: linear-gradient(180deg, rgba(139, 92, 246, 0.95), rgba(109, 40, 217, 0.92));
+  border-color: rgba(255, 255, 255, 0.26);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.4),
+    0 10px 26px -8px rgba(124, 58, 237, 0.7);
+}
+
+.ax-glass-btn--approve {
+  color: #052e21;
+  background: linear-gradient(180deg, #6ee7b7, #34d399);
+  border-color: rgba(255, 255, 255, 0.3);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.55),
+    0 8px 22px -8px rgba(52, 211, 153, 0.55);
+}
+
+.ax-glass-btn--reject {
+  color: #4c0519;
+  background: linear-gradient(180deg, #fda4af, #fb7185);
+  border-color: rgba(255, 255, 255, 0.3);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.55),
+    0 8px 22px -8px rgba(251, 113, 133, 0.5);
+}
+
+.ax-glass-btn--ghost {
+  background: transparent;
+  box-shadow: none;
+}
+
+.ax-glass-btn[hidden] {
+  display: none;
+}
+
+/* ---------------- Navigation island ---------------- */
+
+.ax-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.4rem 0.55rem 0.4rem 0.75rem;
+}
+
+.ax-nav .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  flex: none;
+  color: #f8fafc;
+  text-decoration: none;
+}
+
+.ax-nav .brand img {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  box-shadow:
+    0 0 0 1px rgba(196, 181, 253, 0.35),
+    0 4px 12px rgba(124, 58, 237, 0.35);
+}
+
+.ax-nav__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  flex: none;
+}
+
+/* ---------------- Monospace kickers ---------------- */
+
+.ax-kicker {
+  font-family: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ax-accent-text);
+}
+
+.ax-kicker--muted {
+  color: #7c8698;
+}
+
+.ax-mono {
+  font-family: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- Semantic badges ---------------- */
+
+.ax-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  border-radius: 9999px;
+  padding: 0.18rem 0.52rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ax-badge--green {
+  color: var(--ax-green-text);
+  border-color: rgba(52, 211, 153, 0.4);
+  background: rgba(52, 211, 153, 0.12);
+}
+
+.ax-badge--amber {
+  color: var(--ax-amber-text);
+  border-color: rgba(251, 191, 36, 0.4);
+  background: rgba(251, 191, 36, 0.12);
+}
+
+.ax-badge--red {
+  color: var(--ax-red-text);
+  border-color: rgba(251, 113, 133, 0.4);
+  background: rgba(251, 113, 133, 0.12);
+}
+
+.ax-badge--violet {
+  color: var(--ax-accent-text);
+  border-color: rgba(167, 139, 250, 0.4);
+  background: rgba(124, 58, 237, 0.16);
+}
+
+.ax-badge--cyan {
+  color: #a5f3fc;
+  border-color: rgba(103, 232, 249, 0.35);
+  background: rgba(103, 232, 249, 0.1);
+}
+
+.ax-dot {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 9999px;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+
+/* ---------------- 7:00 AM ET runway ---------------- */
+
+.ax-runway {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.ax-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-height: 196px;
+  padding: 0.85rem;
+  border-radius: 18px;
+  background: #0d1017;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms var(--ax-ease);
+}
+
+.ax-slot:hover {
+  transform: translateY(-2px);
+}
+
+.ax-slot--green {
+  border-color: rgba(52, 211, 153, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 30px -22px rgba(52, 211, 153, 0.7);
+}
+
+.ax-slot--amber {
+  border-color: rgba(251, 191, 36, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 30px -22px rgba(251, 191, 36, 0.7);
+}
+
+.ax-slot--red {
+  border-color: rgba(251, 113, 133, 0.3);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 30px -22px rgba(251, 113, 133, 0.55);
+}
+
+.ax-slot__rail {
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.ax-slot--green .ax-slot__rail {
+  background: linear-gradient(90deg, #34d399, #6ee7b7);
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.6);
+}
+
+.ax-slot--amber .ax-slot__rail {
+  background: linear-gradient(90deg, #fbbf24, #fcd34d);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.55);
+}
+
+.ax-slot--red .ax-slot__rail {
+  background: linear-gradient(90deg, #fb7185, #fda4af);
+  box-shadow: 0 0 12px rgba(251, 113, 133, 0.5);
+}
+
+.ax-slot__day {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.ax-slot__weekday {
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8b95a7;
+}
+
+.ax-slot__date {
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.ax-slot__title {
+  font-size: 0.83rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #e2e8f0;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ax-slot__meta {
+  font-size: 0.7rem;
+  color: #7c8698;
+}
+
+.ax-slot__action {
+  margin-top: auto;
+}
+
+.ax-slot__action .ax-glass-btn {
+  width: 100%;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.74rem;
+}
+
+/* ---------------- Approval queue ---------------- */
+
+.ax-approval {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.9rem;
+  border-radius: 16px;
+  background: rgba(13, 16, 23, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ax-approval + .ax-approval {
+  margin-top: 0.6rem;
+}
+
+.ax-approval__head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.ax-approval__title {
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.ax-approval__summary {
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: #9aa5b8;
+}
+
+.ax-approval__actions {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.ax-approval__actions .ax-glass-btn {
+  flex: 1;
+}
+
+/* ---------------- Reader Pulse media kit ---------------- */
+
+.ax-meter {
+  height: 7px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+.ax-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #7c3aed, #a78bfa);
+  box-shadow: 0 0 10px rgba(124, 58, 237, 0.55);
+}
+
+.ax-meter--green > span {
+  background: linear-gradient(90deg, #059669, #34d399);
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.5);
+}
+
+.ax-pulse-row {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) 3.2rem;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.76rem;
+  color: #aab4c5;
+}
+
+.ax-pulse-row + .ax-pulse-row {
+  margin-top: 0.45rem;
+}
+
+/* ---------------- Forms ---------------- */
+
+.ax-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.ax-label {
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+  font-size: 0.64rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8b95a7;
+}
+
+.ax-input,
+.ax-select,
+.ax-textarea {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(7, 8, 11, 0.78);
+  padding: 0.55rem 0.7rem;
+  color: #f8fafc;
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.ax-textarea {
+  resize: vertical;
+  min-height: 6.5rem;
+}
+
+.ax-input:focus,
+.ax-select:focus,
+.ax-textarea:focus {
+  outline: 2px solid rgba(167, 139, 250, 0.7);
+  outline-offset: 1px;
+  border-color: rgba(167, 139, 250, 0.6);
+}
+
+.ax-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: #aab4c5;
+}
+
+.ax-check input {
+  accent-color: var(--ax-accent);
+}
+
+/* ---------------- Dialog ---------------- */
+
+.ax-dialog {
+  width: min(580px, 92vw);
+  max-height: 88vh;
+  overflow: auto;
+  padding: 0;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #0d1017;
+  color: #f8fafc;
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.9);
+}
+
+.ax-dialog::backdrop {
+  background: rgba(3, 4, 8, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+.ax-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem 0.5rem;
+}
+
+.ax-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.5rem 1.1rem 1.1rem;
+}
+
+.ax-dialog__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0 1.1rem 1.1rem;
+}
+
+/* ---------------- Toast ---------------- */
+
+.ax-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.4rem;
+  z-index: 80;
+  transform: translateX(-50%) translateY(1rem);
+  max-width: min(92vw, 34rem);
+  padding: 0.6rem 0.9rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(13, 16, 23, 0.96);
+  color: #e2e8f0;
+  font-size: 0.8rem;
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.9);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 180ms ease,
+    transform 180ms var(--ax-ease);
+}
+
+.ax-toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.ax-toast--error {
+  border-color: rgba(251, 113, 133, 0.5);
+  color: #fecdd3;
+}
+
+.ax-toast--ok {
+  border-color: rgba(52, 211, 153, 0.5);
+  color: #a7f3d0;
+}
+
+/* ---------------- Accessibility guards ---------------- */
+
+@media (prefers-reduced-transparency: reduce) {
+  .ax-glass-pill,
+  .ax-glass-panel {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .ax-glass-pill,
+  .ax-glass-panel {
+    background: rgba(13, 16, 23, 0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ax-obsidian-card,
+  .ax-glass-btn,
+  .ax-glass-panel::before,
+  .ax-slot,
+  .ax-toast {
+    transition: none;
+  }
+
+  .ax-obsidian-card:hover,
+  .ax-glass-btn:active,
+  .ax-slot:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 1080px) {
+  .ax-runway {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .ax-nav {
+    flex-wrap: wrap;
+    border-radius: 22px;
+    padding: 0.45rem 0.6rem;
+  }
+
+  .ax-nav__meta {
+    order: 2;
+  }
+
+  .ax-runway {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ax-pulse-row {
+    grid-template-columns: 6.5rem minmax(0, 1fr) 3rem;
+  }
+}

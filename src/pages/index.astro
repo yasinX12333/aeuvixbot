@@ -1,0 +1,1199 @@
+---
+import { env } from 'cloudflare:workers';
+import Base from '../layouts/Base.astro';
+import { listRecentSuggestions, requireDb } from '../lib/db';
+import { toBotEnv } from '../lib/env';
+import { buildOverview } from '../lib/overview';
+import { etNowLabel } from '../lib/time';
+import type {
+  ApprovalCategory,
+  ApprovalSource,
+  JobStatus,
+  Overview,
+  RunwayStatus,
+  SuggestionItem,
+} from '../lib/types';
+
+export const prerender = false;
+
+const botEnv = toBotEnv(env);
+let overview: Overview | null = null;
+let loadError: string | null = null;
+
+try {
+  overview = await buildOverview(requireDb(botEnv), 'deployd', new Date());
+} catch (error) {
+  console.error('[DASHBOARD_ERROR]', error);
+  loadError =
+    'The control-plane database is unavailable. Verify the DB binding and apply migrations/0010_aeuvixbot_core.sql.';
+}
+
+const data = overview;
+const nowLabel = etNowLabel(new Date(), data?.timezone ?? 'America/New_York');
+
+let pulseRows: SuggestionItem[] = [];
+if (data !== null) {
+  try {
+    pulseRows = await listRecentSuggestions(requireDb(botEnv), 10);
+  } catch (error) {
+    console.error('[DASHBOARD_ERROR]', 'pulse_feed', error);
+    pulseRows = [];
+  }
+}
+
+const statusLabels: Record<RunwayStatus, string> = {
+  green: 'GREEN',
+  amber: 'AMBER',
+  red: 'RED',
+};
+const statusSlotClass: Record<RunwayStatus, string> = {
+  green: 'ax-slot--green',
+  amber: 'ax-slot--amber',
+  red: 'ax-slot--red',
+};
+const statusBadgeClass: Record<RunwayStatus, string> = {
+  green: 'ax-badge--green',
+  amber: 'ax-badge--amber',
+  red: 'ax-badge--red',
+};
+
+const jobStatusLabels: Record<JobStatus, string> = {
+  awaiting_approval: 'Awaiting approval',
+  queued: 'Queued',
+  running: 'Running',
+  succeeded: 'Succeeded',
+  failed: 'Failed',
+};
+const jobStatusBadge: Record<JobStatus, string> = {
+  awaiting_approval: 'ax-badge--amber',
+  queued: 'ax-badge--violet',
+  running: 'ax-badge--cyan',
+  succeeded: 'ax-badge--green',
+  failed: 'ax-badge--red',
+};
+
+const sourceLabels: Record<ApprovalSource, string> = {
+  email: 'Email',
+  github_actions: 'GitHub Actions',
+  opencode: 'OpenCode',
+  scheduler: 'Scheduler',
+  youtube: 'YouTube',
+};
+const categoryLabels: Record<ApprovalCategory, string> = {
+  publish_edition: 'Publish edition',
+  sponsor_reply: 'Sponsor reply',
+  code_pr: 'Code PR',
+  youtube_update: 'YouTube update',
+  general: 'General',
+};
+
+const pulseGroups =
+  data === null
+    ? []
+    : [
+        { title: 'Role', entries: data.mediaKit.role },
+        { title: 'Buying influence', entries: data.mediaKit.buyingInfluence },
+        { title: 'Team size', entries: data.mediaKit.teamSize },
+        { title: 'Top content preference', entries: data.mediaKit.contentPreference },
+      ];
+
+function slotTime(slotAt: string, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).format(new Date(slotAt));
+}
+
+function createdAtLabel(value: string, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).format(new Date(value));
+}
+---
+
+<Base
+  title="aeuviXbot — Command Cockpit"
+  description="Unified command cockpit for Deployd: 7:00 AM ET runway, approval queue, Reader Pulse media kit, and OpenCode task launcher."
+>
+  <section class="bot-hero" aria-labelledby="cockpit-title">
+    <div>
+      <p class="ax-kicker">Phase 10A · Command cockpit</p>
+      <h1 class="bot-title" id="cockpit-title">Deployd <em>launch runway</em></h1>
+      <p class="bot-lede">
+        Seven 7:00 AM <span class="ax-mono">America/New_York</span> slots, a one-tap approval queue,
+        live Reader Pulse media-kit percentages, and a remote OpenCode launcher — wired directly to
+        Deployd's production D1 database.
+      </p>
+    </div>
+    <div class="bot-hero__aside">
+      <span class="ax-badge ax-badge--violet">
+        <span class="ax-dot" aria-hidden="true"></span>
+        Live
+      </span>
+      <span class="bot-hero__slot">Target slot · 7:00 AM ET</span>
+      <span class="bot-clock" id="et-clock">{nowLabel}</span>
+    </div>
+  </section>
+
+  {data === null ? (
+    <section class="ax-glass-panel bot-panel" aria-labelledby="cockpit-error">
+      <p class="ax-kicker">Control plane unavailable</p>
+      <h2 class="bot-panel__title" id="cockpit-error">The cockpit could not read D1.</h2>
+      <p class="bot-panel__sub">{loadError ?? 'Unknown database error.'}</p>
+    </section>
+  ) : (
+    <>
+      <section class="bot-stats" aria-label="Control-plane counters">
+        <div class="ax-obsidian-card bot-stat">
+          <div class="bot-stat__value">
+            {data.counts.scheduledSlots}<span class="bot-stat__label"> / 7</span>
+          </div>
+          <div class="bot-stat__label">Scheduled slots</div>
+        </div>
+        <div class="ax-obsidian-card bot-stat">
+          <div class="bot-stat__value">{data.counts.pendingApprovals}</div>
+          <div class="bot-stat__label">Pending approvals</div>
+        </div>
+        <div class="ax-obsidian-card bot-stat">
+          <div class="bot-stat__value">{data.counts.openJobs}</div>
+          <div class="bot-stat__label">Open jobs</div>
+        </div>
+        <div class="ax-obsidian-card bot-stat">
+          <div class="bot-stat__value">{data.counts.activeSponsors}</div>
+          <div class="bot-stat__label">Active sponsor slots</div>
+        </div>
+      </section>
+
+      <section class="ax-glass-panel bot-panel" aria-labelledby="runway-title">
+        <div class="bot-panel__head">
+          <div>
+            <p class="ax-kicker">7-day runway</p>
+            <h2 class="bot-panel__title" id="runway-title">7:00 AM ET publish strip</h2>
+            <p class="bot-panel__sub">
+              GREEN = scheduled or published · AMBER = staged / pending approval · RED = empty slot.
+            </p>
+          </div>
+          <div class="bot-panel__actions">
+            <div class="bot-legend" aria-hidden="true">
+              <span class="bot-legend__item">
+                <span class="bot-legend__swatch bot-legend__swatch--green"></span> Scheduled
+              </span>
+              <span class="bot-legend__item">
+                <span class="bot-legend__swatch bot-legend__swatch--amber"></span> Pending
+              </span>
+              <span class="bot-legend__item">
+                <span class="bot-legend__swatch bot-legend__swatch--red"></span> Empty
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ax-runway">
+          {data.runway.map((slot) => (
+            <article
+              class:list={['ax-slot', statusSlotClass[slot.status]]}
+              aria-label={`${slot.weekday} ${slot.shortDate}: ${statusLabels[slot.status]}`}
+            >
+              <span class="ax-slot__rail" aria-hidden="true"></span>
+              <div class="ax-slot__day">
+                <span class="ax-slot__weekday">{slot.weekday}</span>
+                <span class:list={['ax-badge', statusBadgeClass[slot.status]]}>
+                  {statusLabels[slot.status]}
+                </span>
+              </div>
+              <div>
+                <p class="ax-slot__date">{slot.shortDate}</p>
+                <p class="ax-slot__meta">{slotTime(slot.slotAt, data.timezone)} ET</p>
+              </div>
+
+              {slot.item !== null ? (
+                <>
+                  <p class="ax-slot__title">{slot.item.title}</p>
+                  <p class="ax-slot__meta">
+                    {slot.item.category_name} · {slot.item.source_name}
+                  </p>
+                  <div class="ax-slot__action">
+                    <button
+                      type="button"
+                      class="ax-glass-btn ax-glass-btn--ghost"
+                      data-slot-move
+                      data-date={slot.date}
+                      data-item-id={slot.item.id}
+                      data-item-title={slot.item.title}
+                    >
+                      Move slot
+                    </button>
+                  </div>
+                </>
+              ) : slot.pendingApproval !== null ? (
+                <>
+                  <p class="ax-slot__title">{slot.pendingApproval.title}</p>
+                  <p class="ax-slot__meta">Awaiting operator approval</p>
+                  <div class="ax-slot__action">
+                    <a class="ax-glass-btn ax-glass-btn--ghost" href="#approvals">Review queue</a>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p class="ax-slot__title">Empty slot</p>
+                  <p class="ax-slot__meta">No edition staged</p>
+                  <div class="ax-slot__action">
+                    <button
+                      type="button"
+                      class="ax-glass-btn ax-glass-btn--primary"
+                      data-slot-stage
+                      data-date={slot.date}
+                    >
+                      Stage item
+                    </button>
+                  </div>
+                </>
+              )}
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <div class="bot-grid-2">
+        <div class="bot-stack">
+          <section class="ax-glass-panel bot-panel" id="approvals" aria-labelledby="approvals-title">
+            <div class="bot-panel__head">
+              <div>
+                <p class="ax-kicker">Fast approval</p>
+                <h2 class="bot-panel__title" id="approvals-title">Pending queue</h2>
+                <p class="bot-panel__sub">
+                  {data.approvals.length} item(s) waiting. Approve or reject in one tap.
+                </p>
+              </div>
+              <div class="bot-panel__actions">
+                <a class="ax-glass-btn ax-glass-btn--ghost" href="/">Refresh</a>
+              </div>
+            </div>
+
+            {data.approvals.length === 0 ? (
+              <div class="bot-empty">
+                Queue is clear. New AI drafts, email replies, and coding tasks land here.
+              </div>
+            ) : (
+              data.approvals.map((approval) => (
+                <article class="ax-approval">
+                  <div class="ax-approval__head">
+                    <span class="ax-badge ax-badge--cyan">{sourceLabels[approval.source]}</span>
+                    <span class="ax-badge ax-badge--violet">
+                      {categoryLabels[approval.category]}
+                    </span>
+                    <span class="ax-badge">
+                      {createdAtLabel(approval.created_at, data.timezone)}
+                    </span>
+                  </div>
+                  <h3 class="ax-approval__title">{approval.title}</h3>
+                  <p class="ax-approval__summary">{approval.summary}</p>
+                  <div class="ax-approval__actions">
+                    <button
+                      type="button"
+                      class="ax-glass-btn ax-glass-btn--approve"
+                      data-decide="approve"
+                      data-approval-id={approval.id}
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      class="ax-glass-btn ax-glass-btn--reject"
+                      data-decide="reject"
+                      data-approval-id={approval.id}
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </article>
+              ))
+            )}
+          </section>
+
+          <section class="ax-glass-panel bot-panel" aria-labelledby="launcher-title">
+            <div class="bot-panel__head">
+              <div>
+                <p class="ax-kicker">Remote execution</p>
+                <h2 class="bot-panel__title" id="launcher-title">OpenCode task launcher</h2>
+                <p class="bot-panel__sub">
+                  Queue an <span class="ax-mono">opencode_task</span> for Phase 10D GitHub Actions.
+                </p>
+              </div>
+              <span class="ax-badge ax-badge--violet">GitHub Actions ready</span>
+            </div>
+
+            <form class="bot-task-form" data-task-form>
+              <div class="bot-task-form__row">
+                <div class="ax-field">
+                  <label class="ax-label" for="task-type">Job type</label>
+                  <select class="ax-select" id="task-type" name="jobType">
+                    <option value="opencode_task">OpenCode task</option>
+                    <option value="ingest_news">Ingest news</option>
+                    <option value="sponsor_pitch">Sponsor pitch</option>
+                    <option value="youtube_sync">YouTube sync</option>
+                  </select>
+                </div>
+                <div class="ax-field">
+                  <label class="ax-label" for="task-repo">Repository</label>
+                  <select class="ax-select" id="task-repo" name="targetRepo">
+                    <option value="deployd">deployd</option>
+                    <option value="aeuvixbot">aeuvixbot</option>
+                  </select>
+                </div>
+              </div>
+              <div class="ax-field">
+                <label class="ax-label" for="task-prompt">Prompt</label>
+                <textarea
+                  class="ax-textarea"
+                  id="task-prompt"
+                  name="prompt"
+                  required
+                  maxlength="4000"
+                  placeholder="Describe the change, target files, and acceptance checks…"
+                ></textarea>
+              </div>
+              <label class="ax-check">
+                <input type="checkbox" name="requiresApproval" checked />
+                Require operator approval before the job is queued
+              </label>
+              <div>
+                <button type="submit" class="ax-glass-btn ax-glass-btn--primary">
+                  Queue task
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+
+        <div class="bot-stack">
+          <section class="ax-glass-panel bot-panel" aria-labelledby="pulse-title">
+            <div class="bot-panel__head">
+              <div>
+                <p class="ax-kicker">Reader Pulse</p>
+                <h2 class="bot-panel__title" id="pulse-title">Live media kit</h2>
+                <p class="bot-panel__sub">
+                  Auto-aggregated from <span class="ax-mono">Suggestion</span> responses. No
+                  fabricated audience data.
+                </p>
+              </div>
+              <span class="ax-badge ax-badge--green">
+                {data.mediaKit.totalResponses} responses
+              </span>
+            </div>
+
+            <div class="bot-media-kit">
+              <div class="bot-media-kit__total">{data.mediaKit.totalResponses}</div>
+              <p class="bot-note">Consented Reader Pulse responses</p>
+              <div class="bot-divider"></div>
+              {pulseGroups.map((group) => (
+                <div class="bot-media-kit__group">
+                  <p class="bot-media-kit__group-title">{group.title}</p>
+                  {group.entries.map((entry) => (
+                    <div class="ax-pulse-row">
+                      <span>{entry.label}</span>
+                      <span
+                        class="ax-meter"
+                        role="img"
+                        aria-label={`${entry.label}: ${entry.percent}%`}
+                      >
+                        <span style={`width:${entry.percent}%`}></span>
+                      </span>
+                      <span class="ax-mono">{entry.percent}%</span>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+
+            <p class="sr-only" id="media-kit-source">{data.mediaKit.summaryText}</p>
+            <div class="bot-divider"></div>
+            <button type="button" class="ax-glass-btn ax-glass-btn--primary" data-copy-media-kit>
+              Copy media kit summary
+            </button>
+          </section>
+
+          <section class="ax-glass-panel bot-panel" aria-labelledby="sponsors-title">
+            <div class="bot-panel__head">
+              <div>
+                <p class="ax-kicker">Sponsor slots</p>
+                <h2 class="bot-panel__title" id="sponsors-title">Active placements</h2>
+                <p class="bot-panel__sub">
+                  Only explicitly labeled <span class="ax-mono">SponsorSegment</span> rows render.
+                </p>
+              </div>
+              <span class="ax-badge ax-badge--cyan">{data.sponsors.length} active</span>
+            </div>
+
+            {data.sponsors.length === 0 ? (
+              <div class="bot-empty">
+                No active sponsor slots. Nothing is injected into Deployd.
+              </div>
+            ) : (
+              <div class="bot-list">
+                {data.sponsors.map((sponsor) => (
+                  <div class="bot-sponsor">
+                    <div>
+                      <div class="bot-sponsor__name">{sponsor.sponsor_name}</div>
+                      <div class="bot-sponsor__window">
+                        {sponsor.active_from} → {sponsor.active_until}
+                      </div>
+                    </div>
+                    <span class="ax-badge ax-badge--violet">Sponsored</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section class="ax-glass-panel bot-panel" aria-labelledby="jobs-title">
+            <div class="bot-panel__head">
+              <div>
+                <p class="ax-kicker">Job history</p>
+                <h2 class="bot-panel__title" id="jobs-title">Recent bot jobs</h2>
+                <p class="bot-panel__sub">
+                  Latest 12 <span class="ax-mono">BotJob</span> rows for this workspace.
+                </p>
+              </div>
+            </div>
+
+            {data.jobs.length === 0 ? (
+              <div class="bot-empty">No jobs queued yet. Launch an OpenCode task above.</div>
+            ) : (
+              <div class="bot-list">
+                {data.jobs.map((job) => (
+                  <div class="bot-job">
+                    <span class="ax-badge ax-badge--cyan">{job.job_type}</span>
+                    <div>
+                      <div class="bot-job__prompt">{job.prompt_or_payload}</div>
+                      <div class="bot-job__meta">
+                        #{job.id}{job.target_repo === null ? '' : ` · ${job.target_repo}`} ·{' '}
+                        {createdAtLabel(job.created_at, data.timezone)}
+                      </div>
+                    </div>
+                    <span class:list={['ax-badge', jobStatusBadge[job.status]]}>
+                      {jobStatusLabels[job.status]}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
+
+      <dialog id="slot-dialog" class="ax-dialog" aria-labelledby="slot-dialog-title">
+        <form data-slot-form>
+          <div class="ax-dialog__head">
+            <div>
+              <p class="ax-kicker" id="slot-dialog-kicker">Stage edition</p>
+              <h2 class="bot-panel__title" id="slot-dialog-title">Stage into 7:00 AM ET</h2>
+              <p class="bot-panel__sub" id="slot-dialog-sub"></p>
+            </div>
+            <button
+              type="button"
+              class="ax-glass-btn ax-glass-btn--ghost"
+              data-dialog-close
+              aria-label="Close dialog"
+            >
+              ×
+            </button>
+          </div>
+          <div class="ax-dialog__body">
+            <input type="hidden" name="date" id="slot-date" />
+            <input type="hidden" name="itemId" id="slot-item-id" />
+
+            <div class="bot-form-grid" data-create-only>
+              <div class="ax-field bot-form-grid--full">
+                <label class="ax-label" for="slot-title-input">Title</label>
+                <input
+                  class="ax-input"
+                  id="slot-title-input"
+                  name="title"
+                  maxlength="200"
+                  placeholder="Edition headline"
+                />
+              </div>
+              <div class="ax-field bot-form-grid--full">
+                <label class="ax-label" for="slot-url-input">Source URL</label>
+                <input
+                  class="ax-input"
+                  id="slot-url-input"
+                  name="originalUrl"
+                  type="url"
+                  maxlength="500"
+                  placeholder="https://…"
+                />
+              </div>
+              <div class="ax-field">
+                <label class="ax-label" for="slot-category">Category</label>
+                <select class="ax-select" id="slot-category" name="category">
+                  {data.categories.map((category) => (
+                    <option value={category.slug}>{category.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div class="ax-field">
+                <label class="ax-label" for="slot-source">Source</label>
+                <select class="ax-select" id="slot-source" name="sourceId">
+                  {data.sources.map((source) => (
+                    <option value={source.id}>{source.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div class="ax-field">
+                <label class="ax-label" for="slot-kind">Kind</label>
+                <select class="ax-select" id="slot-kind" name="kind">
+                  <option value="article">Article</option>
+                  <option value="release">Release</option>
+                  <option value="paper">Paper</option>
+                  <option value="tool">Tool</option>
+                  <option value="shifttab">Shifttab</option>
+                </select>
+              </div>
+              <div class="ax-field bot-form-grid--full">
+                <label class="ax-label" for="slot-summaries">
+                  5-point summary · one bullet per line
+                </label>
+                <textarea
+                  class="ax-textarea"
+                  id="slot-summaries"
+                  name="summaries"
+                  rows="4"
+                  placeholder="Headline | Body — repeat up to 5 lines"
+                ></textarea>
+              </div>
+            </div>
+
+            <p class="bot-note" id="slot-reschedule-note" hidden>
+              This moves the existing item. Approval applies the new 7:00 AM ET slot atomically.
+            </p>
+          </div>
+          <div class="ax-dialog__foot">
+            <button type="button" class="ax-glass-btn ax-glass-btn--ghost" data-dialog-close>
+              Cancel
+            </button>
+            <button type="submit" class="ax-glass-btn ax-glass-btn--primary">
+              Stage for approval
+            </button>
+          </div>
+        </form>
+      </dialog>
+
+      <div class="bot-grid-2" style="margin-top:1.25rem;">
+        <div class="bot-stack">
+          <section class="ax-glass-panel bot-panel" aria-labelledby="ask-title">
+            <div class="bot-panel__head">
+              <div>
+                <p class="ax-kicker">Voice briefing</p>
+                <h2 class="bot-panel__title" id="ask-title">Ask aeuviXbot</h2>
+                <p class="bot-panel__sub">
+                  Gemini-powered, spoken-friendly briefing from live D1 state. Falls back to deterministic D1 summary when the key is unset.
+                </p>
+              </div>
+              <span class="ax-badge ax-badge--violet">{'<= 90 words'}</span>
+            </div>
+            <form class="bot-task-form" data-ask-form>
+              <div class="ax-field">
+                <label class="ax-label" for="ask-question">Question (optional)</label>
+                <textarea
+                  class="ax-textarea"
+                  id="ask-question"
+                  name="question"
+                  maxlength="500"
+                  rows="2"
+                  placeholder="What should I know right now?"
+                ></textarea>
+              </div>
+              <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;">
+                <button type="submit" class="ax-glass-btn ax-glass-btn--primary" data-ask-submit>
+                  Ask
+                </button>
+                <label class="ax-check">
+                  <input type="checkbox" data-ask-read-aloud checked />
+                  Read aloud
+                </label>
+                <span class="ax-badge" data-ask-status>Idle</span>
+              </div>
+            </form>
+            <div class="ax-obsidian-card" style="margin-top:1rem;padding:1rem;">
+              <p class="ax-kicker">Briefing</p>
+              <p data-ask-result style="margin:.5rem 0 0;line-height:1.6;">
+                Ask to generate a briefing.
+              </p>
+              <div data-ask-wave style="display:flex;gap:3px;align-items:flex-end;height:18px;margin-top:.6rem;opacity:.4;">
+                <span style="width:4px;height:6px;background:var(--ax-accent-soft);border-radius:2px;"></span>
+                <span style="width:4px;height:12px;background:var(--ax-accent-soft);border-radius:2px;"></span>
+                <span style="width:4px;height:8px;background:var(--ax-accent-soft);border-radius:2px;"></span>
+                <span style="width:4px;height:14px;background:var(--ax-accent-soft);border-radius:2px;"></span>
+                <span style="width:4px;height:5px;background:var(--ax-accent-soft);border-radius:2px;"></span>
+              </div>
+            </div>
+          </section>
+
+          <section class="ax-glass-panel bot-panel" aria-labelledby="pulse-feed-title">
+            <div class="bot-panel__head">
+              <div>
+                <p class="ax-kicker">Reader Pulse feed</p>
+                <h2 class="bot-panel__title" id="pulse-feed-title">Latest reader tips</h2>
+                <p class="bot-panel__sub">
+                  Latest 10 <span class="ax-mono">Suggestion</span> rows. Queue a briefing from any tip.
+                </p>
+              </div>
+              <span class="ax-badge ax-badge--green">{pulseRows.length} rows</span>
+            </div>
+            {pulseRows.length === 0 ? (
+              <div class="bot-empty">No reader tips yet.</div>
+            ) : (
+              <div class="bot-list">
+                {pulseRows.map((row) => (
+                  <div class="bot-job" data-pulse-row data-tip={row.message}>
+                    <span class="ax-badge ax-badge--cyan">{row.role ?? 'reader'}</span>
+                    <div>
+                      <div class="bot-job__prompt">{row.message}</div>
+                      <div class="bot-job__meta">
+                        {row.content_preference ?? 'general'} · {row.buying_influence ?? 'n/a'} ·{' '}
+                        {row.team_size ?? 'n/a'} · {row.kind}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      class="ax-glass-btn ax-glass-btn--ghost"
+                      data-queue-briefing
+                      data-tip={row.message}
+                    >
+                      Queue Briefing
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        <div class="bot-stack">
+          <section class="ax-glass-panel bot-panel" aria-labelledby="emergency-title">
+            <div class="bot-panel__head">
+              <div>
+                <p class="ax-kicker">Hands-free fallback</p>
+                <h2 class="bot-panel__title" id="emergency-title">Emergency Voice Decision</h2>
+                <p class="bot-panel__sub">
+                  Web Speech capture + instant Gemini spoken response. Use when urgent approvals are pending.
+                </p>
+              </div>
+              <span class="ax-badge ax-badge--red">Urgent only</span>
+            </div>
+            <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="ax-glass-btn ax-glass-btn--primary" data-voice-start>
+                Start microphone
+              </button>
+              <button type="button" class="ax-glass-btn ax-glass-btn--ghost" data-voice-stop disabled>
+                Stop
+              </button>
+              <span class="ax-badge" data-voice-status>Idle</span>
+            </div>
+            <p class="bot-note" data-voice-transcript style="margin-top:.75rem;min-height:1.4rem;">
+              Transcript will appear here.
+            </p>
+            <div class="ax-obsidian-card" style="margin-top:.75rem;padding:1rem;">
+              <p class="ax-kicker">Spoken response</p>
+              <p data-voice-response style="margin:.5rem 0 0;line-height:1.6;">
+                No response yet.
+              </p>
+            </div>
+            <div style="display:flex;gap:.6rem;margin-top:.75rem;flex-wrap:wrap;" data-voice-actions hidden>
+              <button type="button" class="ax-glass-btn ax-glass-btn--approve" data-voice-approve>
+                Approve
+              </button>
+              <button type="button" class="ax-glass-btn ax-glass-btn--reject" data-voice-reject>
+                Reject
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <dialog id="emergency-dialog" class="ax-dialog" aria-labelledby="emergency-dialog-title">
+        <div class="ax-dialog__head">
+          <div>
+            <p class="ax-kicker">Emergency voice</p>
+            <h2 class="bot-panel__title" id="emergency-dialog-title">Urgent approval</h2>
+            <p class="bot-panel__sub" data-emergency-sub></p>
+          </div>
+          <button type="button" class="ax-glass-btn ax-glass-btn--ghost" data-dialog-close aria-label="Close">x</button>
+        </div>
+        <div class="ax-dialog__body">
+          <p data-emergency-title style="font-weight:600;"></p>
+          <p data-emergency-summary style="color:var(--ds-text-secondary);"></p>
+        </div>
+        <div class="ax-dialog__foot">
+          <button type="button" class="ax-glass-btn ax-glass-btn--ghost" data-dialog-close>Close</button>
+          <button type="button" class="ax-glass-btn ax-glass-btn--reject" data-emergency-reject>Reject</button>
+          <button type="button" class="ax-glass-btn ax-glass-btn--approve" data-emergency-approve>Approve</button>
+        </div>
+      </dialog>
+    </>
+  )}
+
+
+  <div id="toast" class="ax-toast" role="status" aria-live="polite"></div>
+</Base>
+
+<script>
+  type ToastKind = 'ok' | 'error';
+
+  const toast = document.querySelector<HTMLElement>('#toast');
+  let toastTimer: number | undefined;
+
+  function showToast(message: string, kind: ToastKind): void {
+    if (toast === null) return;
+    toast.textContent = message;
+    toast.classList.toggle('ax-toast--ok', kind === 'ok');
+    toast.classList.toggle('ax-toast--error', kind === 'error');
+    toast.classList.add('is-visible');
+    if (toastTimer !== undefined) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toast.classList.remove('is-visible');
+    }, 3400);
+  }
+
+  async function postJson(url: string, body: unknown): Promise<Record<string, unknown>> {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    let payload: unknown = null;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+    if (!response.ok) {
+      let message = `Request failed (${response.status})`;
+      if (payload !== null && typeof payload === 'object' && !Array.isArray(payload)) {
+        const error = (payload as Record<string, unknown>)['error'];
+        if (error !== null && typeof error === 'object' && !Array.isArray(error)) {
+          const detail = (error as Record<string, unknown>)['message'];
+          if (typeof detail === 'string') message = detail;
+        }
+      }
+      throw new Error(message);
+    }
+    return payload !== null && typeof payload === 'object' && !Array.isArray(payload)
+      ? (payload as Record<string, unknown>)
+      : {};
+  }
+
+  function updateClocks(): void {
+    const label = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/New_York',
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+      timeZoneName: 'short',
+    }).format(new Date());
+    for (const element of Array.from(
+      document.querySelectorAll<HTMLElement>('#et-clock, #nav-clock'),
+    )) {
+      element.textContent = label;
+    }
+  }
+
+  updateClocks();
+  window.setInterval(updateClocks, 30_000);
+
+  for (const button of Array.from(document.querySelectorAll<HTMLButtonElement>('[data-decide]'))) {
+    button.addEventListener('click', () => {
+      const approvalId = button.dataset.approvalId;
+      const decision = button.dataset.decide;
+      if (approvalId === undefined || (decision !== 'approve' && decision !== 'reject')) return;
+      button.disabled = true;
+      void postJson(`/api/bot/approvals/${approvalId}/decide`, { decision })
+        .then((result) => {
+          const status = typeof result['status'] === 'string' ? result['status'] : decision;
+          showToast(decision === 'approve' ? `Approved · ${status}.` : 'Rejected.', 'ok');
+          window.setTimeout(() => window.location.reload(), 520);
+        })
+        .catch((error: unknown) => {
+          button.disabled = false;
+          showToast(error instanceof Error ? error.message : 'Decision failed.', 'error');
+        });
+    });
+  }
+
+  const dialog = document.querySelector<HTMLDialogElement>('#slot-dialog');
+  const slotForm = document.querySelector<HTMLFormElement>('[data-slot-form]');
+  const slotDate = document.querySelector<HTMLInputElement>('#slot-date');
+  const slotItemId = document.querySelector<HTMLInputElement>('#slot-item-id');
+  const slotKicker = document.querySelector<HTMLElement>('#slot-dialog-kicker');
+  const slotTitle = document.querySelector<HTMLElement>('#slot-dialog-title');
+  const slotSub = document.querySelector<HTMLElement>('#slot-dialog-sub');
+  const rescheduleNote = document.querySelector<HTMLElement>('#slot-reschedule-note');
+
+  function openSlotDialog(
+    mode: 'create' | 'move',
+    date: string,
+    itemId: string | undefined,
+    itemTitle: string | undefined,
+  ): void {
+    if (dialog === null || slotForm === null || slotDate === null || slotItemId === null) return;
+    slotForm.reset();
+    slotDate.value = date;
+    slotItemId.value = itemId ?? '';
+    for (const field of Array.from(
+      slotForm.querySelectorAll<HTMLElement>('[data-create-only]'),
+    )) {
+      field.hidden = mode === 'move';
+    }
+    if (slotKicker !== null) {
+      slotKicker.textContent = mode === 'move' ? 'Reschedule edition' : 'Stage edition';
+    }
+    if (slotTitle !== null) {
+      slotTitle.textContent =
+        mode === 'move' ? 'Move into 7:00 AM ET' : 'Stage into 7:00 AM ET';
+    }
+    if (slotSub !== null) {
+      slotSub.textContent =
+        mode === 'move'
+          ? `${itemTitle ?? 'Selected item'} → ${date}`
+          : `${date} · 7:00 AM America/New_York`;
+    }
+    if (rescheduleNote !== null) {
+      rescheduleNote.hidden = mode !== 'move';
+    }
+    dialog.showModal();
+  }
+
+  for (const button of Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-slot-stage]'),
+  )) {
+    button.addEventListener('click', () => {
+      openSlotDialog('create', button.dataset.date ?? '', undefined, undefined);
+    });
+  }
+
+  for (const button of Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-slot-move]'),
+  )) {
+    button.addEventListener('click', () => {
+      openSlotDialog(
+        'move',
+        button.dataset.date ?? '',
+        button.dataset.itemId,
+        button.dataset.itemTitle,
+      );
+    });
+  }
+
+  for (const button of Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-dialog-close]'),
+  )) {
+    button.addEventListener('click', () => {
+      dialog?.close();
+    });
+  }
+
+  slotForm?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!(form instanceof HTMLFormElement)) return;
+
+    const formData = new FormData(form);
+    const date = String(formData.get('date') ?? '');
+    const itemId = String(formData.get('itemId') ?? '');
+    const body: Record<string, unknown> = { date };
+
+    if (itemId.length > 0) {
+      body['itemId'] = Number(itemId);
+    } else {
+      body['title'] = String(formData.get('title') ?? '');
+      body['originalUrl'] = String(formData.get('originalUrl') ?? '');
+      body['category'] = String(formData.get('category') ?? '');
+      body['sourceId'] = Number(formData.get('sourceId') ?? 0);
+      body['kind'] = String(formData.get('kind') ?? 'article');
+
+      const raw = String(formData.get('summaries') ?? '').trim();
+      if (raw.length > 0) {
+        const summaries = raw
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0)
+          .map((line) => {
+            const separator = line.indexOf('|');
+            const headline = (separator === -1 ? line : line.slice(0, separator)).trim();
+            const bodyText = (separator === -1 ? line : line.slice(separator + 1)).trim();
+            return { headline, body: bodyText.length > 0 ? bodyText : headline };
+          });
+        body['summaries'] = summaries;
+      }
+    }
+
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (submit !== null) submit.disabled = true;
+
+    void postJson('/api/bot/items/schedule', body)
+      .then(() => {
+        dialog?.close();
+        showToast('Slot staged for approval.', 'ok');
+        window.setTimeout(() => window.location.reload(), 520);
+      })
+      .catch((error: unknown) => {
+        if (submit !== null) submit.disabled = false;
+        showToast(error instanceof Error ? error.message : 'Could not stage slot.', 'error');
+      });
+  });
+
+  const taskForm = document.querySelector<HTMLFormElement>('[data-task-form]');
+
+  taskForm?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!(form instanceof HTMLFormElement)) return;
+
+    const formData = new FormData(form);
+    const jobType = String(formData.get('jobType') ?? 'opencode_task');
+    const body: Record<string, unknown> = {
+      jobType,
+      prompt: String(formData.get('prompt') ?? ''),
+      requiresApproval: formData.get('requiresApproval') !== null,
+    };
+    if (jobType === 'opencode_task') {
+      body['targetRepo'] = String(formData.get('targetRepo') ?? 'deployd');
+    }
+
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (submit !== null) submit.disabled = true;
+
+    void postJson('/api/bot/jobs', body)
+      .then((result) => {
+        const status = typeof result['status'] === 'string' ? result['status'] : 'queued';
+        showToast(`Job queued · ${status}.`, 'ok');
+        window.setTimeout(() => window.location.reload(), 520);
+      })
+      .catch((error: unknown) => {
+        if (submit !== null) submit.disabled = false;
+        showToast(error instanceof Error ? error.message : 'Could not queue job.', 'error');
+      });
+  });
+
+  async function copyText(text: string): Promise<void> {
+    if (navigator.clipboard === undefined) {
+      throw new Error('Clipboard API unavailable');
+    }
+    await navigator.clipboard.writeText(text);
+  }
+
+  const copyButton = document.querySelector<HTMLButtonElement>('[data-copy-media-kit]');
+  copyButton?.addEventListener('click', () => {
+    const source = document.querySelector<HTMLElement>('#media-kit-source');
+    const text = source?.textContent ?? '';
+    void copyText(text)
+      .then(() => showToast('Media kit summary copied.', 'ok'))
+      .catch(() => showToast('Clipboard is unavailable in this browser.', 'error'));
+  });
+  // ---- Ask aeuviXbot ----
+  const askForm = document.querySelector<HTMLFormElement>('[data-ask-form]');
+  const askResult = document.querySelector<HTMLElement>('[data-ask-result]');
+  const askStatus = document.querySelector<HTMLElement>('[data-ask-status]');
+  const askReadAloud = document.querySelector<HTMLInputElement>('[data-ask-read-aloud]');
+
+  function speakText(text: string): void {
+    if (!('speechSynthesis' in window) || text.trim().length === 0) return;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 1;
+    utterance.pitch = 1;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+  }
+
+  askForm?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!(form instanceof HTMLFormElement)) return;
+    const formData = new FormData(form);
+    const question = String(formData.get('question') ?? '').trim();
+    const submit = form.querySelector<HTMLButtonElement>('[data-ask-submit]');
+    if (submit !== null) submit.disabled = true;
+    if (askStatus !== null) askStatus.textContent = 'Thinking…';
+    void postJson('/api/bot/ask', question.length > 0 ? { question } : {})
+      .then((result) => {
+        const briefing = typeof result['briefing'] === 'string' ? result['briefing'] : '';
+        if (askResult !== null) askResult.textContent = briefing;
+        if (askStatus !== null) {
+          askStatus.textContent = `${String(result['source'] ?? 'ok')} · ${String(result['words'] ?? 0)} words`;
+        }
+        if (askReadAloud?.checked === true) speakText(briefing);
+      })
+      .catch((error: unknown) => {
+        showToast(error instanceof Error ? error.message : 'Ask failed.', 'error');
+        if (askStatus !== null) askStatus.textContent = 'Error';
+      })
+      .finally(() => {
+        if (submit !== null) submit.disabled = false;
+      });
+  });
+
+  // ---- Reader Pulse queue briefing ----
+  for (const button of Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-queue-briefing]'),
+  )) {
+    button.addEventListener('click', () => {
+      const tip = button.dataset.tip ?? '';
+      button.disabled = true;
+      void postJson('/api/bot/jobs', {
+        jobType: 'ingest_news',
+        prompt: `Reader tip: ${tip}`,
+        requiresApproval: true,
+      })
+        .then(() => {
+          showToast('Briefing queued for approval.', 'ok');
+          window.setTimeout(() => window.location.reload(), 520);
+        })
+        .catch((error: unknown) => {
+          button.disabled = false;
+          showToast(error instanceof Error ? error.message : 'Queue failed.', 'error');
+        });
+    });
+  }
+
+  // ---- Emergency Voice Decision ----
+  const voiceStart = document.querySelector<HTMLButtonElement>('[data-voice-start]');
+  const voiceStop = document.querySelector<HTMLButtonElement>('[data-voice-stop]');
+  const voiceStatus = document.querySelector<HTMLElement>('[data-voice-status]');
+  const voiceTranscript = document.querySelector<HTMLElement>('[data-voice-transcript]');
+  const voiceResponse = document.querySelector<HTMLElement>('[data-voice-response]');
+  const voiceActions = document.querySelector<HTMLElement>('[data-voice-actions]');
+
+  type SpeechRecognitionLike = {
+    continuous: boolean;
+    interimResults: boolean;
+    lang: string;
+    start: () => void;
+    stop: () => void;
+    onresult: ((event: { results: { [index: number]: { [index: number]: { transcript: string } } } }) => void) | null;
+    onend: (() => void) | null;
+    onerror: ((event: { error: string }) => void) | null;
+  };
+
+  let recognition: SpeechRecognitionLike | null = null;
+  let finalTranscript = '';
+
+  function firstApprovalId(): string | null {
+    const button = document.querySelector<HTMLButtonElement>('[data-decide="approve"]');
+    return button?.dataset.approvalId ?? null;
+  }
+
+  voiceStart?.addEventListener('click', () => {
+    const Ctor = (window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionLike;
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+    }).SpeechRecognition ?? (window as unknown as {
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+    }).webkitSpeechRecognition;
+    if (Ctor === undefined) {
+      showToast('Speech recognition is not supported in this browser.', 'error');
+      return;
+    }
+    recognition = new Ctor();
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+    finalTranscript = '';
+    if (voiceStatus !== null) voiceStatus.textContent = 'Listening…';
+    if (voiceTranscript !== null) voiceTranscript.textContent = '';
+    recognition.onresult = (event) => {
+      let interim = '';
+      for (let i = 0; i < Object.keys(event.results).length; i += 1) {
+        const result = event.results[i];
+        if (result === undefined) continue;
+        const alt = result[0];
+        if (alt === undefined) continue;
+        if ((result as unknown as { isFinal?: boolean }).isFinal) {
+          finalTranscript += `${alt.transcript} `;
+        } else {
+          interim += alt.transcript;
+        }
+      }
+      if (voiceTranscript !== null) {
+        voiceTranscript.textContent = `${finalTranscript}${interim}`.trim();
+      }
+    };
+    recognition.onend = () => {
+      const transcript = finalTranscript.trim();
+      if (voiceStatus !== null) voiceStatus.textContent = 'Processing…';
+      if (voiceStop !== null) voiceStop.disabled = true;
+      if (voiceStart !== null) voiceStart.disabled = false;
+      if (transcript.length === 0) {
+        if (voiceStatus !== null) voiceStatus.textContent = 'No speech detected';
+        return;
+      }
+      void postJson('/api/bot/ask', { question: transcript })
+        .then((result) => {
+          const briefing = typeof result['briefing'] === 'string' ? result['briefing'] : '';
+          if (voiceResponse !== null) voiceResponse.textContent = briefing;
+          if (voiceStatus !== null) voiceStatus.textContent = 'Spoken';
+          speakText(briefing);
+          const approvalId = firstApprovalId();
+          if (approvalId !== null && voiceActions !== null) {
+            voiceActions.hidden = false;
+            voiceActions.dataset.approvalId = approvalId;
+          }
+        })
+        .catch((error: unknown) => {
+          showToast(error instanceof Error ? error.message : 'Voice request failed.', 'error');
+          if (voiceStatus !== null) voiceStatus.textContent = 'Error';
+        });
+    };
+    recognition.onerror = (event) => {
+      showToast(`Speech error: ${event.error}`, 'error');
+      if (voiceStatus !== null) voiceStatus.textContent = 'Error';
+    };
+    try {
+      recognition.start();
+      if (voiceStop !== null) voiceStop.disabled = false;
+      if (voiceStart !== null) voiceStart.disabled = true;
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Could not start microphone.', 'error');
+    }
+  });
+
+  voiceStop?.addEventListener('click', () => {
+    recognition?.stop();
+  });
+
+  async function decideVoice(decision: 'approve' | 'reject'): Promise<void> {
+    const approvalId = voiceActions?.dataset.approvalId ?? firstApprovalId();
+    if (approvalId === undefined || approvalId === null) {
+      showToast('No pending approval to decide.', 'error');
+      return;
+    }
+    try {
+      await postJson(`/api/bot/approvals/${approvalId}/decide`, { decision });
+      showToast(decision === 'approve' ? 'Approved.' : 'Rejected.', 'ok');
+      window.setTimeout(() => window.location.reload(), 520);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Decision failed.', 'error');
+    }
+  }
+
+  document.querySelector<HTMLButtonElement>('[data-voice-approve]')?.addEventListener('click', () => {
+    void decideVoice('approve');
+  });
+  document.querySelector<HTMLButtonElement>('[data-voice-reject]')?.addEventListener('click', () => {
+    void decideVoice('reject');
+  });
+
+  // Emergency dialog wiring for urgent approvals
+  // Emergency dialog close buttons are wired by the slot dialog handler above.
+</script>
