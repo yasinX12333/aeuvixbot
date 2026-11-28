@@ -139,6 +139,9 @@ function createdAtLabel(value: string, timeZone: string): string {
       </span>
       <span class="bot-hero__slot">Target slot · 7:00 AM ET</span>
       <span class="bot-clock" id="et-clock">{nowLabel}</span>
+      <button type="button" class="ax-glass-btn ax-glass-btn--ghost" data-logout>
+        Lock / Logout
+      </button>
     </div>
   </section>
 
@@ -1192,6 +1195,13 @@ function createdAtLabel(value: string, timeZone: string): string {
   });
   document.querySelector<HTMLButtonElement>('[data-voice-reject]')?.addEventListener('click', () => {
     void decideVoice('reject');
+  });
+
+  // Operator logout
+  document.querySelector<HTMLButtonElement>('[data-logout]')?.addEventListener('click', () => {
+    void fetch('/api/auth/logout', { method: 'POST' })
+      .then(() => window.location.assign('/login'))
+      .catch(() => showToast('Logout failed. Reload and try again.', 'error'));
   });
 
   // Emergency dialog wiring for urgent approvals

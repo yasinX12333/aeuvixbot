@@ -7,6 +7,7 @@
 
 export interface BotEnv {
   DB?: D1Database;
+  BOT_PASSWORD?: string;
   ENVIRONMENT?: string;
   PUBLIC_SITE_URL?: string;
   BOT_ADMIN_TOKEN?: string;

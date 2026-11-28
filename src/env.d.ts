@@ -1,7 +1,14 @@
 /// <reference path="../.astro/types.d.ts" />
 /// <reference path="../worker-configuration.d.ts" />
 
+declare namespace Cloudflare {
+  interface Env {
+    BOT_PASSWORD: string;
+  }
+}
+
 interface Env {
+  BOT_PASSWORD: string;
   BOT_ADMIN_TOKEN?: string;
   CF_ACCESS_AUD?: string;
   CF_ACCESS_TEAM_DOMAIN?: string;

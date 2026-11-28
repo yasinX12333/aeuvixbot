@@ -1,7 +1,8 @@
 import { defineMiddleware } from 'astro:middleware';
 import { env } from 'cloudflare:workers';
-import { authenticate, bootstrapSession, NO_STORE } from './lib/auth';
+import { NO_STORE, timingSafeEqual } from './lib/auth';
 import { toBotEnv } from './lib/env';
+import { verifySessionCookie } from './lib/session-auth';
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -26,28 +27,11 @@ const SECURITY_HEADERS: ReadonlyArray<readonly [string, string]> = [
   ['Permissions-Policy', 'camera=(), microphone=(), geolocation=(), interest-cohort=()'],
 ];
 
-const UNAUTHORIZED_HTML = `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex, nofollow" />
-    <title>aeuviXbot — authentication required</title>
-    <style>
-      :root { color-scheme: dark; }
-      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #07080b; color: #f8fafc; font-family: ui-sans-serif, system-ui, sans-serif; }
-      main { max-width: 30rem; padding: 2rem; border-radius: 24px; border: 1px solid rgba(255,255,255,.12); background: rgba(13,16,23,.94); box-shadow: 0 30px 80px -30px #000; }
-      p { color: #9aa5b8; line-height: 1.6; }
-      code { color: #c4b5fd; }
-    </style>
-  </head>
-  <body>
-    <main>
-      <h1>Authentication required</h1>
-      <p>This control plane accepts a Cloudflare Access session, a <code>x-bot-token</code> header, or a <code>?token=</code> bootstrap link.</p>
-    </main>
-  </body>
-</html>`;
+const PUBLIC_PATHS: ReadonlySet<string> = new Set([
+  '/login',
+  '/api/auth/login',
+  '/api/auth/logout',
+]);
 
 function applySecurityHeaders(headers: Headers): void {
   for (const [name, value] of SECURITY_HEADERS) {
@@ -55,53 +39,59 @@ function applySecurityHeaders(headers: Headers): void {
   }
 }
 
+function isPublicPath(pathname: string): boolean {
+  if (PUBLIC_PATHS.has(pathname)) return true;
+  if (pathname.startsWith('/api/webhooks/')) return true;
+  if (pathname.startsWith('/_astro/') || pathname.startsWith('/favicon')) return true;
+  return pathname === '/robots.txt' || pathname === '/site.webmanifest';
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
   const botEnv = toBotEnv(env);
-  const isTelegramWebhook =
-    context.request.method === 'POST' && context.url.pathname === '/api/webhooks/telegram';
-  const isGithubWebhook =
-    context.request.method === 'POST' && context.url.pathname === '/api/webhooks/github';
+  const pathname = context.url.pathname;
 
-  if (!isTelegramWebhook && !isGithubWebhook) {
-    const bootstrap = await bootstrapSession(context.url, botEnv);
-    if (bootstrap !== null) {
-      applySecurityHeaders(bootstrap.headers);
-      return bootstrap;
-    }
+  if (!isPublicPath(pathname)) {
+    const password = botEnv.BOT_PASSWORD ?? '';
+    const hasSession =
+      password.length > 0 &&
+      (await verifySessionCookie(context.request.headers.get('cookie'), password));
 
-    const auth = await authenticate(context.request, botEnv);
-    if (!auth.ok) {
-      console.warn('[AUTH_DENIED]', context.url.pathname, auth.reason);
+    const adminToken = botEnv.BOT_ADMIN_TOKEN?.trim();
+    const suppliedToken = context.request.headers.get('x-bot-token');
+    const hasToken =
+      adminToken !== undefined &&
+      adminToken.length > 0 &&
+      suppliedToken !== null &&
+      timingSafeEqual(suppliedToken, adminToken);
+
+    if (!hasSession && !hasToken) {
+      console.warn('[AUTH_DENIED]', pathname, 'operator_login_required');
       const headers = new Headers();
       applySecurityHeaders(headers);
       headers.set('Cache-Control', NO_STORE);
 
-      if (context.url.pathname.startsWith('/api/')) {
+      if (pathname.startsWith('/api/')) {
         headers.set('Content-Type', 'application/json; charset=utf-8');
         return new Response(
           JSON.stringify({
-            error: {
-              code: 'UNAUTHORIZED',
-              message: 'Control-plane authentication required',
-            },
+            error: { code: 'UNAUTHORIZED', message: 'Operator login required' },
           }),
           { status: 401, headers },
         );
       }
 
-      headers.set('Content-Type', 'text/html; charset=utf-8');
-      return new Response(UNAUTHORIZED_HTML, { status: 401, headers });
+      headers.set('Location', '/login');
+      return new Response(null, { status: 302, headers });
     }
   }
 
   const response = await next();
   applySecurityHeaders(response.headers);
 
-  const pathname = context.url.pathname;
   if (
     pathname === '/' ||
-    pathname.startsWith('/api/bot/') ||
-    pathname.startsWith('/api/webhooks/') ||
+    pathname.startsWith('/api/') ||
+    pathname === '/login' ||
     response.status >= 400
   ) {
     response.headers.set('Cache-Control', NO_STORE);

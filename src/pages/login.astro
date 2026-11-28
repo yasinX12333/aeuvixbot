@@ -1,0 +1,72 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base
+  title="Operator Access — aeuviXbot"
+  description="Aeuvix control plane operator login."
+>
+  <section class="ax-glass-panel bot-panel" aria-labelledby="login-title" style="max-width: 32rem; margin: 3rem auto;">
+    <div class="bot-panel__head">
+      <div>
+        <p class="ax-kicker">Operator access</p>
+        <h1 class="bot-panel__title" id="login-title">aeuviXbot // Operator Access</h1>
+        <p class="bot-panel__sub">Enter the operator password to unlock the control plane.</p>
+      </div>
+      <span class="ax-badge ax-badge--violet">Locked</span>
+    </div>
+
+    <p class="ax-badge ax-badge--red" data-login-error hidden style="display:block; margin:0 0 1rem;">
+      Invalid password. Try again.
+    </p>
+
+    <form data-login-form class="bot-task-form">
+      <div class="ax-field">
+        <label class="ax-label" for="operator-password">Password</label>
+        <input
+          class="ax-input"
+          id="operator-password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          autofocus
+        />
+      </div>
+      <div>
+        <button type="submit" class="ax-glass-btn ax-glass-btn--primary">Unlock cockpit</button>
+      </div>
+    </form>
+  </section>
+</Base>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-login-form]');
+  const errorBanner = document.querySelector<HTMLElement>('[data-login-error]');
+
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const current = event.currentTarget;
+    if (!(current instanceof HTMLFormElement)) return;
+    const password = String(new FormData(current).get('password') ?? '');
+    const submit = current.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (submit !== null) submit.disabled = true;
+    if (errorBanner !== null) errorBanner.hidden = true;
+
+    void fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password }),
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error('invalid');
+        window.location.assign('/');
+      })
+      .catch(() => {
+        if (submit !== null) submit.disabled = false;
+        if (errorBanner !== null) errorBanner.hidden = false;
+        const input = current.querySelector<HTMLInputElement>('input[name="password"]');
+        input?.focus();
+      });
+  });
+</script>
