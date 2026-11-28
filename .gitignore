@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Build & Astro generated outputs
+dist/
+.astro/
+
+# Cloudflare Workers & Wrangler local state / secrets (CRITICAL)
+.dev.vars
+.dev.vars.*
+.wrangler/
+
+# Environment & key files (CRITICAL)
+.env
+.env.*
+*.pem
+*.key
+
+# Local SQLite / D1 dumps & logs
+*.sqlite
+*.sqlite3
+*.db
+*.log
+npm-debug.log*
+
+# OS & Editor clutter
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
