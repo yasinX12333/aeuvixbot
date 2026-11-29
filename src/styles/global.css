@@ -44,12 +44,12 @@ textarea {
 }
 
 ::selection {
-  background: rgba(124, 58, 237, 0.45);
+  background: rgba(244, 244, 246, 0.45);
   color: #fff;
 }
 
 :focus-visible {
-  outline: 2px solid rgba(167, 139, 250, 0.85);
+  outline: 2px solid rgba(244, 244, 246, 0.85);
   outline-offset: 2px;
 }
 
@@ -60,7 +60,7 @@ textarea {
   z-index: 100;
   padding: 0.55rem 0.9rem;
   border-radius: 9999px;
-  background: #7c3aed;
+  background: #22D3EE;
   color: #fff;
   font-weight: 600;
   text-decoration: none;
@@ -102,7 +102,7 @@ textarea {
   font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
   font-size: 0.72rem;
   letter-spacing: 0.04em;
-  color: #aab4c5;
+  color: #D4D4D8;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -133,7 +133,7 @@ textarea {
 .bot-lede {
   max-width: 66ch;
   margin: 0;
-  color: #9aa5b8;
+  color: #8A8A98;
   font-size: 0.93rem;
   line-height: 1.6;
 }
@@ -150,7 +150,7 @@ textarea {
   font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
   font-size: 0.72rem;
   letter-spacing: 0.06em;
-  color: #8b95a7;
+  color: #8A8A98;
 }
 
 /* ---------------- Stats ---------------- */
@@ -176,7 +176,7 @@ textarea {
 .bot-stat__label {
   margin-top: 0.15rem;
   font-size: 0.72rem;
-  color: #8b95a7;
+  color: #8A8A98;
 }
 
 /* ---------------- Panels ---------------- */
@@ -205,7 +205,7 @@ textarea {
   margin: 0.18rem 0 0;
   font-size: 0.78rem;
   line-height: 1.5;
-  color: #8b95a7;
+  color: #8A8A98;
 }
 
 .bot-panel__actions {
@@ -243,7 +243,7 @@ textarea {
   padding: 0.55rem 0.65rem;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.024);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid #1C1C24;
 }
 
 .bot-job__prompt {
@@ -252,7 +252,7 @@ textarea {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.78rem;
-  color: #cbd5e1;
+  color: #D4D4D8;
 }
 
 .bot-job__meta {
@@ -260,7 +260,7 @@ textarea {
   font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
   font-size: 0.62rem;
   letter-spacing: 0.05em;
-  color: #7c8698;
+  color: #8A8A98;
 }
 
 .bot-empty {
@@ -268,7 +268,7 @@ textarea {
   border-radius: 14px;
   border: 1px dashed rgba(255, 255, 255, 0.13);
   background: rgba(255, 255, 255, 0.018);
-  color: #7c8698;
+  color: #8A8A98;
   font-size: 0.8rem;
   text-align: center;
 }
@@ -276,7 +276,7 @@ textarea {
 .bot-note {
   font-size: 0.7rem;
   line-height: 1.5;
-  color: #6f7a8c;
+  color: #8A8A98;
 }
 
 .bot-legend {
@@ -285,7 +285,7 @@ textarea {
   gap: 0.75rem;
   flex-wrap: wrap;
   font-size: 0.68rem;
-  color: #8b95a7;
+  color: #8A8A98;
 }
 
 .bot-legend__item {
@@ -301,17 +301,17 @@ textarea {
 }
 
 .bot-legend__swatch--green {
-  background: #34d399;
+  background: #10B981;
   box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
 }
 
 .bot-legend__swatch--amber {
-  background: #fbbf24;
+  background: #F59E0B;
   box-shadow: 0 0 8px rgba(251, 191, 36, 0.7);
 }
 
 .bot-legend__swatch--red {
-  background: #fb7185;
+  background: #EF4444;
   box-shadow: 0 0 8px rgba(251, 113, 133, 0.7);
 }
 
@@ -337,7 +337,7 @@ textarea {
   font-size: 0.62rem;
   letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: #8b95a7;
+  color: #8A8A98;
 }
 
 .bot-sponsor {
@@ -347,8 +347,8 @@ textarea {
   gap: 0.6rem;
   padding: 0.6rem 0.7rem;
   border-radius: 12px;
-  background: rgba(124, 58, 237, 0.08);
-  border: 1px solid rgba(167, 139, 250, 0.22);
+  background: rgba(244, 244, 246, 0.08);
+  border: 1px solid #1C1C24;
 }
 
 .bot-sponsor__name {
@@ -359,27 +359,27 @@ textarea {
 .bot-sponsor__window {
   font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
   font-size: 0.6rem;
-  color: #8b95a7;
+  color: #8A8A98;
 }
 
 .bot-footer {
   margin-top: 1.4rem;
   padding-top: 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid #1C1C24;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   flex-wrap: wrap;
   font-size: 0.68rem;
-  color: #6f7a8c;
+  color: #8A8A98;
 }
 
 .bot-footer__brand {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  color: #9aa5b8;
+  color: #8A8A98;
   font-weight: 600;
 }
 
