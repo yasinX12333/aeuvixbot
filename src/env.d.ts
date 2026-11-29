@@ -21,6 +21,8 @@ interface Env {
   BOT_PUBLIC_URL?: string;
   GITHUB_TOKEN?: string;
   GITHUB_REPO?: string;
+  'GH-PAT'?: string;
+  GH_REPO?: string;
   GITHUB_WEBHOOK_SECRET?: string;
   EMAIL?: {
     send(message: {

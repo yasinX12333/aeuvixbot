@@ -29,7 +29,7 @@ try {
 }
 
 const data = overview;
-const nowLabel = etNowLabel(new Date(), data?.timezone ?? 'America/New_York');
+const nowLabel = etNowLabel(new Date(), data?.timezone ?? 'Asia/Kolkata');
 
 let pulseRows: SuggestionItem[] = [];
 if (data !== null) {
@@ -120,14 +120,14 @@ function createdAtLabel(value: string, timeZone: string): string {
 
 <Base
   title="aeuviXbot — Command Cockpit"
-  description="Unified command cockpit for Deployd: 7:00 AM ET runway, approval queue, Reader Pulse media kit, and OpenCode task launcher."
+  description="Unified command cockpit for Deployd: 7:00 AM IST runway, approval queue, Reader Pulse media kit, and OpenCode task launcher."
 >
   <section class="bot-hero" aria-labelledby="cockpit-title">
     <div>
       <p class="ax-kicker">Phase 10A · Command cockpit</p>
       <h1 class="bot-title" id="cockpit-title">Deployd <em>launch runway</em></h1>
       <p class="bot-lede">
-        Seven 7:00 AM <span class="ax-mono">America/New_York</span> slots, a one-tap approval queue,
+        Seven 7:00 AM <span class="ax-mono">Asia/Kolkata</span> slots, a one-tap approval queue,
         live Reader Pulse media-kit percentages, and a remote OpenCode launcher — wired directly to
         Deployd's production D1 database.
       </p>
@@ -137,7 +137,7 @@ function createdAtLabel(value: string, timeZone: string): string {
         <span class="ax-dot" aria-hidden="true"></span>
         Live
       </span>
-      <span class="bot-hero__slot">Target slot · 7:00 AM ET</span>
+      <span class="bot-hero__slot">Target slot · 7:00 AM IST</span>
       <span class="bot-clock" id="et-clock">{nowLabel}</span>
       <button type="button" class="ax-glass-btn ax-glass-btn--ghost" data-logout>
         Lock / Logout
@@ -178,7 +178,7 @@ function createdAtLabel(value: string, timeZone: string): string {
         <div class="bot-panel__head">
           <div>
             <p class="ax-kicker">7-day runway</p>
-            <h2 class="bot-panel__title" id="runway-title">7:00 AM ET publish strip</h2>
+            <h2 class="bot-panel__title" id="runway-title">7:00 AM IST publish strip</h2>
             <p class="bot-panel__sub">
               GREEN = scheduled or published · AMBER = staged / pending approval · RED = empty slot.
             </p>
@@ -484,6 +484,15 @@ function createdAtLabel(value: string, timeZone: string): string {
                     <span class:list={['ax-badge', jobStatusBadge[job.status]]}>
                       {jobStatusLabels[job.status]}
                     </span>
+                    {(job.status === 'queued' || job.status === 'failed') && (
+                      <button
+                        type="button"
+                        class="ax-glass-btn ax-glass-btn--ghost"
+                        data-dispatch-job={job.id}
+                      >
+                        {job.status === 'failed' ? 'Retry' : 'Dispatch Now'}
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -497,7 +506,7 @@ function createdAtLabel(value: string, timeZone: string): string {
           <div class="ax-dialog__head">
             <div>
               <p class="ax-kicker" id="slot-dialog-kicker">Stage edition</p>
-              <h2 class="bot-panel__title" id="slot-dialog-title">Stage into 7:00 AM ET</h2>
+              <h2 class="bot-panel__title" id="slot-dialog-title">Stage into 7:00 AM IST</h2>
               <p class="bot-panel__sub" id="slot-dialog-sub"></p>
             </div>
             <button
@@ -576,7 +585,7 @@ function createdAtLabel(value: string, timeZone: string): string {
             </div>
 
             <p class="bot-note" id="slot-reschedule-note" hidden>
-              This moves the existing item. Approval applies the new 7:00 AM ET slot atomically.
+              This moves the existing item. Approval applies the new 7:00 AM IST slot atomically.
             </p>
           </div>
           <div class="ax-dialog__foot">
@@ -619,10 +628,9 @@ function createdAtLabel(value: string, timeZone: string): string {
                 <button type="submit" class="ax-glass-btn ax-glass-btn--primary" data-ask-submit>
                   Ask
                 </button>
-                <label class="ax-check">
-                  <input type="checkbox" data-ask-read-aloud checked />
-                  Read aloud
-                </label>
+                <button type="button" class="ax-glass-btn ax-glass-btn--ghost" data-read-briefing>
+                  Read Briefing
+                </button>
                 <span class="ax-badge" data-ask-status>Idle</span>
               </div>
             </form>
@@ -797,7 +805,7 @@ function createdAtLabel(value: string, timeZone: string): string {
 
   function updateClocks(): void {
     const label = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'America/New_York',
+      timeZone: 'Asia/Kolkata',
       weekday: 'short',
       month: 'short',
       day: 'numeric',
@@ -864,13 +872,13 @@ function createdAtLabel(value: string, timeZone: string): string {
     }
     if (slotTitle !== null) {
       slotTitle.textContent =
-        mode === 'move' ? 'Move into 7:00 AM ET' : 'Stage into 7:00 AM ET';
+        mode === 'move' ? 'Move into 7:00 AM IST' : 'Stage into 7:00 AM IST';
     }
     if (slotSub !== null) {
       slotSub.textContent =
         mode === 'move'
           ? `${itemTitle ?? 'Selected item'} → ${date}`
-          : `${date} · 7:00 AM America/New_York`;
+          : `${date} · 7:00 AM Asia/Kolkata`;
     }
     if (rescheduleNote !== null) {
       rescheduleNote.hidden = mode !== 'move';
@@ -1009,14 +1017,24 @@ function createdAtLabel(value: string, timeZone: string): string {
   const askForm = document.querySelector<HTMLFormElement>('[data-ask-form]');
   const askResult = document.querySelector<HTMLElement>('[data-ask-result]');
   const askStatus = document.querySelector<HTMLElement>('[data-ask-status]');
-  const askReadAloud = document.querySelector<HTMLInputElement>('[data-ask-read-aloud]');
+  const readButton = document.querySelector<HTMLButtonElement>('[data-read-briefing]');
+  let lastBriefing = '';
+
+  function briefingFingerprint(text: string): string {
+    let hash = 2166136261;
+    for (let index = 0; index < text.length; index += 1) {
+      hash ^= text.charCodeAt(index);
+      hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(16);
+  }
 
   function speakText(text: string): void {
     if (!('speechSynthesis' in window) || text.trim().length === 0) return;
+    window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = 1;
     utterance.pitch = 1;
-    window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
   }
 
@@ -1032,11 +1050,13 @@ function createdAtLabel(value: string, timeZone: string): string {
     void postJson('/api/bot/ask', question.length > 0 ? { question } : {})
       .then((result) => {
         const briefing = typeof result['briefing'] === 'string' ? result['briefing'] : '';
-        if (askResult !== null) askResult.textContent = briefing;
+        if (briefing !== lastBriefing) {
+          lastBriefing = briefing;
+          if (askResult !== null) askResult.textContent = briefing;
+        }
         if (askStatus !== null) {
           askStatus.textContent = `${String(result['source'] ?? 'ok')} · ${String(result['words'] ?? 0)} words`;
         }
-        if (askReadAloud?.checked === true) speakText(briefing);
       })
       .catch((error: unknown) => {
         showToast(error instanceof Error ? error.message : 'Ask failed.', 'error');
@@ -1045,6 +1065,20 @@ function createdAtLabel(value: string, timeZone: string): string {
       .finally(() => {
         if (submit !== null) submit.disabled = false;
       });
+  });
+
+  readButton?.addEventListener('click', () => {
+    if (lastBriefing.trim().length === 0) {
+      showToast('Ask for a briefing first.', 'error');
+      return;
+    }
+    const fingerprint = briefingFingerprint(lastBriefing);
+    if (sessionStorage.getItem('axbot_last_spoken') === fingerprint) {
+      showToast('Briefing already read in this session.', 'ok');
+      return;
+    }
+    sessionStorage.setItem('axbot_last_spoken', fingerprint);
+    speakText(lastBriefing);
   });
 
   // ---- Reader Pulse queue briefing ----
@@ -1203,6 +1237,25 @@ function createdAtLabel(value: string, timeZone: string): string {
       .then(() => window.location.assign('/login'))
       .catch(() => showToast('Logout failed. Reload and try again.', 'error'));
   });
+
+  // Immediate GitHub dispatch / retry for queued or failed jobs
+  for (const button of Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-dispatch-job]'),
+  )) {
+    button.addEventListener('click', () => {
+      const jobId = button.dataset.dispatchJob ?? '';
+      button.disabled = true;
+      void postJson(`/api/bot/jobs/${jobId}/dispatch`, {})
+        .then(() => {
+          showToast('Job dispatched to GitHub Actions.', 'ok');
+          window.setTimeout(() => window.location.reload(), 520);
+        })
+        .catch((error: unknown) => {
+          button.disabled = false;
+          showToast(error instanceof Error ? error.message : 'Dispatch failed.', 'error');
+        });
+    });
+  }
 
   // Emergency dialog wiring for urgent approvals
   // Emergency dialog close buttons are wired by the slot dialog handler above.

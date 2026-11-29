@@ -12,7 +12,7 @@ interface Props {
 
 const {
   title = 'aeuviXbot — Command Cockpit',
-  description = 'Unified command cockpit for Deployd: 7:00 AM ET runway, approval queue, Reader Pulse media kit, and OpenCode task launcher.',
+  description = 'Unified command cockpit for Deployd: 7:00 AM IST runway, approval queue, Reader Pulse media kit, and OpenCode task launcher.',
 } = Astro.props;
 
 const siteOrigin = Astro.site?.origin ?? Astro.url.origin;
@@ -57,7 +57,7 @@ const canonical = new URL(Astro.url.pathname, siteOrigin).href;
           </span>
           <div class="ax-nav__meta">
             <span class="ax-badge ax-badge--cyan">deployd</span>
-            <span class="bot-clock" id="nav-clock">America/New_York</span>
+            <span class="bot-clock" id="nav-clock">Asia/Kolkata</span>
           </div>
         </nav>
       </header>

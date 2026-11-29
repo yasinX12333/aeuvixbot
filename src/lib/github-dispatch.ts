@@ -26,8 +26,8 @@ export async function dispatchGithubWorkflow(
   env: BotEnv,
   input: GithubDispatchInput,
 ): Promise<GithubDispatchResult> {
-  const token = env.GITHUB_TOKEN?.trim();
-  const repo = env.GITHUB_REPO?.trim();
+  const token = env.GITHUB_TOKEN?.trim() || env['GH-PAT']?.trim();
+  const repo = env.GITHUB_REPO?.trim() || env.GH_REPO?.trim();
   if (token === undefined || token.length === 0) {
     return { ok: false, status: 0, error: 'github_token_missing' };
   }
@@ -45,6 +45,7 @@ export async function dispatchGithubWorkflow(
           Accept: 'application/vnd.github+json',
           'Content-Type': 'application/json',
           'X-GitHub-Api-Version': '2022-11-28',
+          'User-Agent': 'aeuviXbot/1.0',
         },
         body: JSON.stringify({
           ref: 'main',

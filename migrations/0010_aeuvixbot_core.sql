@@ -8,13 +8,13 @@ CREATE TABLE IF NOT EXISTS Workspace (
   name TEXT NOT NULL,
   owner_email TEXT NOT NULL,
   plan TEXT NOT NULL DEFAULT 'founder' CHECK (plan IN ('founder', 'pro', 'team')),
-  target_publish_tz TEXT NOT NULL DEFAULT 'America/New_York',
+  target_publish_tz TEXT NOT NULL DEFAULT 'Asia/Kolkata',
   target_publish_hour INTEGER NOT NULL DEFAULT 7,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 
 INSERT OR IGNORE INTO Workspace (id, name, owner_email, plan, target_publish_tz, target_publish_hour)
-VALUES ('deployd', 'Deployd by Aeuvix', 'hello@aeuvix.xyz', 'founder', 'America/New_York', 7);
+VALUES ('deployd', 'Deployd by Aeuvix', 'hello@aeuvix.xyz', 'founder', 'Asia/Kolkata', 7);
 
 CREATE TABLE IF NOT EXISTS ApprovalItem (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -1,11 +1,11 @@
 /**
- * Time-zone helpers for Deployd's 7:00 AM America/New_York runway.
+ * Time-zone helpers for Deployd's 7:00 AM Asia/Kolkata runway.
  *
- * All slot instants are computed from wall-clock ET, so DST transitions do not
+ * All slot instants are computed from wall-clock IST, so DST transitions do not
  * drift the publish time. Everything else stays in `YYYY-MM-DD` date keys.
  */
 
-export const DEPLOYD_TIME_ZONE = 'America/New_York';
+export const DEPLOYD_TIME_ZONE = 'Asia/Kolkata';
 
 export interface DateKeyParts {
   year: number;

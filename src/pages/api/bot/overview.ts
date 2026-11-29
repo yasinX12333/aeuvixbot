@@ -24,7 +24,7 @@ export const GET: APIRoute = async ({ url }) => {
     if (parseDateKey(start) === null) {
       return errorResponse('BAD_REQUEST', 'start must be a YYYY-MM-DD date', 400);
     }
-    // Anchor at noon UTC so the America/New_York date key matches the request.
+    // Anchor at noon UTC so the Asia/Kolkata date key matches the request.
     now = new Date(`${start}T12:00:00Z`);
   }
 
